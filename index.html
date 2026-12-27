@@ -253,8 +253,8 @@
         <h3>إعدادات Supabase</h3>
         <label>Project URL</label>
         <input id="sb-url-input" placeholder="https://lvoarticwvmqwcqdkmss.supabase.co" />
-        <label>anon public key</label>
-        <input id="sb-key-input" placeholder="الصق مفتاح anon public فقط" />
+        <label>Publishable / anon key</label>
+        <input id="sb-key-input" placeholder="الصق مفتاح النشر العام فقط" />
         <div class="controls">
           <button class="btn" onclick="saveSupabaseConfig()">حفظ وتفعيل الربط</button>
           <button class="btn btn-outline" onclick="loadSessionsFromCloud()">مزامنة البيانات الآن</button>
@@ -342,7 +342,7 @@
   const ACCESS_CODE = "2026";
   const GATE_KEY = "qaah_unlocked_session";
   const DEFAULT_SB_URL = "https://lvoarticwvmqwcqdkmss.supabase.co";
-  const DEFAULT_SB_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+  const DEFAULT_SB_ANON_KEY = "sb_publishable_JOiAJ_ZFV3uO3Vt1FT1HJA_bCWTtJ1q";
 
   const DEFAULT_SESSIONS = [
     { id: "4670112", type: "تحكيم تجاري خاص", parties: "شركة المدار ضد مؤسسة النخيل", date: "2026-12-28 10:00", status: "مجدولة" },
@@ -370,9 +370,9 @@
   function initSupabase() {
     const { url, key } = getSupabaseConfig();
     document.getElementById("sb-url-input").value = url;
-    document.getElementById("sb-key-input").value = key === "YOUR_SUPABASE_ANON_KEY" ? "" : key;
+    document.getElementById("sb-key-input").value = key;
 
-    if (window.supabase && url.startsWith("https://") && key && key !== "YOUR_SUPABASE_ANON_KEY") {
+    if (window.supabase && url.startsWith("https://") && key) {
       sbClient = window.supabase.createClient(url, key);
       setConnBadge(true);
     } else {
@@ -398,7 +398,7 @@
     localStorage.setItem("qaah_sb_url", url);
     localStorage.setItem("qaah_sb_key", key);
     initSupabase();
-    alert(sbClient ? "تم حفظ وتفعيل الربط مع Supabase." : "تم حفظ الرابط، تأكد من إدخال مفتاح anon public صحيح.");
+    alert(sbClient ? "تم حفظ وتفعيل الربط مع Supabase." : "تم حفظ الرابط، تأكد من إدخال مفتاح صحيح.");
   }
 
   function initGate() {
@@ -439,7 +439,7 @@
     const errEl = document.getElementById("cloud-error");
     errEl.classList.add("hidden");
     if (!sbClient) {
-      errEl.textContent = "أضف مفتاح anon public أولاً من إعدادات Supabase أو حدّث الملف.";
+      errEl.textContent = "تعذر تهيئة عميل Supabase.";
       errEl.classList.remove("hidden");
       return;
     }
