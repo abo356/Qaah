@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>قاعة | المحكمة الافتراضية الموحدة</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #0f3d3e;
@@ -22,13 +23,18 @@
     header {
       background: var(--primary); color: #fff; padding: 14px 24px;
       display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 3px solid var(--accent);
+      border-bottom: 3px solid var(--accent); gap: 10px; flex-wrap: wrap;
     }
     .brand { font-size: 1.25rem; font-weight: 700; display: flex; gap: 10px; align-items: center; }
     .badge {
       background: rgba(197,157,95,0.2); color: #f5e1bd; border: 1px solid var(--accent);
       padding: 4px 10px; border-radius: 999px; font-size: 0.8rem;
     }
+    .conn-pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: #e7f6ec; color: var(--success);
+    }
+    .conn-pill.local { background: #fff3cd; color: #664d03; }
     .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
@@ -67,9 +73,9 @@
     th { background: #eef3f2; color: var(--primary); }
     .status { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
     .status-open { background: #e7f6ec; color: var(--success); }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; }
-    .box-center { max-width: 440px; margin: 40px auto; text-align: center; }
+    .box-center { max-width: 460px; margin: 36px auto; text-align: center; }
     .otp-code {
       font-size: 2.2rem; font-weight: 800; color: var(--primary); background: #eef3f2;
       padding: 12px; border-radius: 12px; margin: 12px 0; letter-spacing: 4px;
@@ -77,6 +83,10 @@
     .stamp {
       border: 2px dashed var(--success); color: var(--success); padding: 8px 14px;
       border-radius: 8px; display: inline-block; font-weight: 700; margin-top: 8px;
+    }
+    .hash-box {
+      margin-top: 8px; font-size: 0.8rem; color: var(--muted); word-break: break-all;
+      background: #f4f6f5; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
     }
     .deliberation-banner {
       background: #fff3cd; color: #664d03; border: 1px solid #ffecb5;
@@ -100,6 +110,7 @@
   <div class="brand">
     <span>⚖️ قاعة</span>
     <span class="badge">المحكمة الافتراضية الموحدة</span>
+    <span id="conn-badge" class="conn-pill local">وضع محلي</span>
   </div>
   <div id="user-info" class="hidden" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
     <span id="user-role-label" style="font-size:0.88rem;"></span>
@@ -122,36 +133,54 @@
     <button class="btn" style="width:100%;" onclick="unlockGate()">فتح المنصة</button>
   </section>
 
-  <!-- 1. شاشة تسجيل الدخول عبر نفاذ -->
+  <!-- 1. شاشة تسجيل الدخول -->
   <section id="login-view" class="card box-center hidden">
-    <h2>الدخول عبر النفاذ الوطني الموحد</h2>
-    <p style="color:var(--muted); font-size:0.9rem;">محاكاة تجريبية للدخول إلى منصة قاعة</p>
-    <div style="text-align:right;">
-      <label>رقم الهوية الوطنية / الإقامة</label>
-      <input type="text" id="nid-input" value="1099887766" />
-      <label>الدخول بصفة</label>
-      <select id="role-select">
-        <option value="قاضٍ (ناظر القضية)">قاضٍ (ناظر القضية)</option>
-        <option value="محامٍ / وكيل">محامٍ / وكيل</option>
-        <option value="مدعي">مدعي</option>
-        <option value="مدعى عليه">مدعى عليه</option>
-        <option value="شاهد (صلاحية مؤقتة)">شاهد (صلاحية مؤقتة)</option>
-      </select>
+    <div class="tabs" style="justify-content:center;">
+      <button class="btn btn-sm" id="login-tab-cloud" onclick="switchLoginTab('cloud')">دخول سحابي</button>
+      <button class="btn btn-sm btn-outline" id="login-tab-nafath" onclick="switchLoginTab('nafath')">نفاذ (تجريبي)</button>
     </div>
-    <button class="btn" style="width:100%;" onclick="generateNafath()">إصدار رمز التحقق (نفاذ)</button>
 
-    <div id="nafath-confirm" class="hidden" style="margin-top:16px;">
-      <div style="font-size:0.9rem;">اختر الرقم التالي في تطبيق نفاذ:</div>
-      <div class="otp-code" id="otp-display">47</div>
-      <button class="btn btn-accent" style="width:100%;" onclick="enterDashboard()">تأكيد الدخول إلى المنصة</button>
+    <div id="cloud-login-box" style="text-align:right;">
+      <h2>تسجيل الدخول السحابي</h2>
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="cloud-email" placeholder="abodalshmrny525@gmail.com" />
+      <label>كلمة المرور</label>
+      <input type="password" id="cloud-password" placeholder="••••••••" />
+      <div id="cloud-error" class="err-msg hidden"></div>
+      <button class="btn" style="width:100%;" onclick="loginCloud()">دخول سحابي</button>
+    </div>
+
+    <div id="nafath-login-box" class="hidden">
+      <h2>الدخول عبر النفاذ الوطني الموحد</h2>
+      <p style="color:var(--muted); font-size:0.9rem;">محاكاة تجريبية للدخول إلى منصة قاعة</p>
+      <div style="text-align:right;">
+        <label>رقم الهوية الوطنية / الإقامة</label>
+        <input type="text" id="nid-input" value="1099887766" />
+        <label>الدخول بصفة</label>
+        <select id="role-select">
+          <option value="قاضٍ (ناظر القضية)">قاضٍ (ناظر القضية)</option>
+          <option value="محامٍ / وكيل">محامٍ / وكيل</option>
+          <option value="مدعي">مدعي</option>
+          <option value="مدعى عليه">مدعى عليه</option>
+          <option value="شاهد (صلاحية مؤقتة)">شاهد (صلاحية مؤقتة)</option>
+        </select>
+      </div>
+      <button class="btn" style="width:100%;" onclick="generateNafath()">إصدار رمز التحقق (نفاذ)</button>
+
+      <div id="nafath-confirm" class="hidden" style="margin-top:16px;">
+        <div style="font-size:0.9rem;">اختر الرقم التالي في تطبيق نفاذ:</div>
+        <div class="otp-code" id="otp-display">47</div>
+        <button class="btn btn-accent" style="width:100%;" onclick="enterDashboard()">تأكيد الدخول إلى المنصة</button>
+      </div>
     </div>
   </section>
 
-  <!-- 2. لوحة الجلسات والأرشيف -->
+  <!-- 2. لوحة الجلسات والأرشيف والإعدادات -->
   <section id="dashboard-view" class="hidden">
     <div class="tabs">
       <button class="btn" id="tab-upcoming" onclick="switchDashTab('upcoming')">الجلسات القادمة</button>
       <button class="btn btn-outline" id="tab-archive" onclick="switchDashTab('archive')">الأرشيف والمحاضر المعتمدة</button>
+      <button class="btn btn-outline" id="tab-settings" onclick="switchDashTab('settings')">إعدادات Supabase</button>
     </div>
 
     <div id="upcoming-panel">
@@ -218,6 +247,20 @@
         </table>
       </div>
     </div>
+
+    <div id="settings-panel" class="hidden">
+      <div class="card" style="max-width:640px;">
+        <h3>إعدادات Supabase</h3>
+        <label>Project URL</label>
+        <input id="sb-url-input" placeholder="https://lvoarticwvmqwcqdkmss.supabase.co" />
+        <label>anon public key</label>
+        <input id="sb-key-input" placeholder="الصق مفتاح anon public فقط" />
+        <div class="controls">
+          <button class="btn" onclick="saveSupabaseConfig()">حفظ وتفعيل الربط</button>
+          <button class="btn btn-outline" onclick="loadSessionsFromCloud()">مزامنة البيانات الآن</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 3. قاعة الجلسة الافتراضية -->
@@ -268,6 +311,7 @@
           <textarea id="minutes-text" rows="8" placeholder="اضغط (بدء التفريغ الصوتي المباشر) وتحدث بالعربية، أو اكتب وقائع الجلسة هنا..."></textarea>
           <div id="stamp-area" class="hidden">
             <div class="stamp">✅ محضر معتمد ومختوم إلكترونياً — منصة قاعة</div>
+            <div class="hash-box" id="hash-display"></div>
           </div>
           <div class="controls no-print" style="margin-top:10px;">
             <button class="btn btn-sm" id="btn-approve" onclick="approveMinutes()">✔ اعتماد المحضر وأرشفته</button>
@@ -295,15 +339,18 @@
 </div>
 
 <script>
-  // غيّر الرمز التالي إلى رمزك الخاص قبل رفع الملف على حسابك
   const ACCESS_CODE = "2026";
   const GATE_KEY = "qaah_unlocked_session";
+  const DEFAULT_SB_URL = "https://lvoarticwvmqwcqdkmss.supabase.co";
+  const DEFAULT_SB_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
 
   const DEFAULT_SESSIONS = [
     { id: "4670112", type: "تحكيم تجاري خاص", parties: "شركة المدار ضد مؤسسة النخيل", date: "2026-12-28 10:00", status: "مجدولة" },
     { id: "4670489", type: "منازعة عمالية", parties: "سعيد القحطاني ضد شركة الخليج", date: "2026-12-29 13:30", status: "مجدولة" }
   ];
 
+  let sbClient = null;
+  let cloudUser = null;
   let sessions = JSON.parse(localStorage.getItem("qaah_sessions") || "null") || DEFAULT_SESSIONS;
   let archive = JSON.parse(localStorage.getItem("qaah_archive") || "[]");
   let currentRole = "";
@@ -314,7 +361,48 @@
   let recognition = null;
   let isRecordingSpeech = false;
 
+  function getSupabaseConfig() {
+    const url = (localStorage.getItem("qaah_sb_url") || DEFAULT_SB_URL).trim();
+    const key = (localStorage.getItem("qaah_sb_key") || DEFAULT_SB_ANON_KEY).trim();
+    return { url, key };
+  }
+
+  function initSupabase() {
+    const { url, key } = getSupabaseConfig();
+    document.getElementById("sb-url-input").value = url;
+    document.getElementById("sb-key-input").value = key === "YOUR_SUPABASE_ANON_KEY" ? "" : key;
+
+    if (window.supabase && url.startsWith("https://") && key && key !== "YOUR_SUPABASE_ANON_KEY") {
+      sbClient = window.supabase.createClient(url, key);
+      setConnBadge(true);
+    } else {
+      sbClient = null;
+      setConnBadge(false);
+    }
+  }
+
+  function setConnBadge(connected) {
+    const el = document.getElementById("conn-badge");
+    if (connected) {
+      el.textContent = "متصل بـ Supabase";
+      el.classList.remove("local");
+    } else {
+      el.textContent = "وضع محلي";
+      el.classList.add("local");
+    }
+  }
+
+  function saveSupabaseConfig() {
+    const url = document.getElementById("sb-url-input").value.trim();
+    const key = document.getElementById("sb-key-input").value.trim();
+    localStorage.setItem("qaah_sb_url", url);
+    localStorage.setItem("qaah_sb_key", key);
+    initSupabase();
+    alert(sbClient ? "تم حفظ وتفعيل الربط مع Supabase." : "تم حفظ الرابط، تأكد من إدخال مفتاح anon public صحيح.");
+  }
+
   function initGate() {
+    initSupabase();
     if (sessionStorage.getItem(GATE_KEY) === "1") {
       document.getElementById("gate-view").classList.add("hidden");
       document.getElementById("login-view").classList.remove("hidden");
@@ -339,9 +427,37 @@
     location.reload();
   }
 
-  function saveState() {
-    localStorage.setItem("qaah_sessions", JSON.stringify(sessions));
-    localStorage.setItem("qaah_archive", JSON.stringify(archive));
+  function switchLoginTab(mode) {
+    const isCloud = mode === "cloud";
+    document.getElementById("cloud-login-box").classList.toggle("hidden", !isCloud);
+    document.getElementById("nafath-login-box").classList.toggle("hidden", isCloud);
+    document.getElementById("login-tab-cloud").className = isCloud ? "btn btn-sm" : "btn btn-sm btn-outline";
+    document.getElementById("login-tab-nafath").className = !isCloud ? "btn btn-sm" : "btn btn-sm btn-outline";
+  }
+
+  async function loginCloud() {
+    const errEl = document.getElementById("cloud-error");
+    errEl.classList.add("hidden");
+    if (!sbClient) {
+      errEl.textContent = "أضف مفتاح anon public أولاً من إعدادات Supabase أو حدّث الملف.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    const email = document.getElementById("cloud-email").value.trim();
+    const password = document.getElementById("cloud-password").value;
+    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+    if (error) {
+      errEl.textContent = "فشل الدخول السحابي: " + error.message;
+      errEl.classList.remove("hidden");
+      return;
+    }
+    cloudUser = data.user;
+    let role = "قاضٍ (ناظر القضية)";
+    const { data: prof } = await sbClient.from("profiles").select("role, full_name").eq("id", cloudUser.id).single();
+    if (prof?.role === "judge") role = `قاضٍ (${prof.full_name || "معتمد"})`;
+    currentRole = role;
+    await loadSessionsFromCloud();
+    showDashboard();
   }
 
   function generateNafath() {
@@ -352,6 +468,10 @@
 
   function enterDashboard() {
     currentRole = document.getElementById("role-select").value;
+    showDashboard();
+  }
+
+  function showDashboard() {
     document.getElementById("login-view").classList.add("hidden");
     document.getElementById("dashboard-view").classList.remove("hidden");
     document.getElementById("user-info").classList.remove("hidden");
@@ -359,27 +479,70 @@
     renderTables();
   }
 
-  function logout() {
+  async function logout() {
+    if (sbClient) await sbClient.auth.signOut();
     location.reload();
   }
 
   function switchDashTab(tab) {
-    const isUp = tab === "upcoming";
-    document.getElementById("upcoming-panel").classList.toggle("hidden", !isUp);
-    document.getElementById("archive-panel").classList.toggle("hidden", isUp);
-    document.getElementById("tab-upcoming").className = isUp ? "btn" : "btn btn-outline";
-    document.getElementById("tab-archive").className = !isUp ? "btn" : "btn btn-outline";
+    document.getElementById("upcoming-panel").classList.toggle("hidden", tab !== "upcoming");
+    document.getElementById("archive-panel").classList.toggle("hidden", tab !== "archive");
+    document.getElementById("settings-panel").classList.toggle("hidden", tab !== "settings");
+    document.getElementById("tab-upcoming").className = tab === "upcoming" ? "btn" : "btn btn-outline";
+    document.getElementById("tab-archive").className = tab === "archive" ? "btn" : "btn btn-outline";
+    document.getElementById("tab-settings").className = tab === "settings" ? "btn" : "btn btn-outline";
     renderTables();
   }
 
-  function addSession() {
+  function saveState() {
+    localStorage.setItem("qaah_sessions", JSON.stringify(sessions));
+    localStorage.setItem("qaah_archive", JSON.stringify(archive));
+  }
+
+  async function loadSessionsFromCloud() {
+    if (!sbClient || !cloudUser) return;
+    const { data: sData } = await sbClient.from("sessions").select("*").eq("status", "مجدولة");
+    if (Array.isArray(sData) && sData.length) {
+      sessions = sData.map(r => ({
+        id: r.case_id || String(r.id),
+        type: r.case_type || "تحكيم تجاري خاص",
+        parties: r.parties || "",
+        date: r.scheduled_at || "",
+        status: r.status || "مجدولة"
+      }));
+    }
+    const { data: mData } = await sbClient.from("minutes").select("*");
+    if (Array.isArray(mData) && mData.length) {
+      archive = mData.map(m => ({
+        id: m.case_id,
+        type: m.case_type || "محضر معتمد",
+        parties: m.parties || "",
+        minutes: m.content || "",
+        sha256: m.sha256 || "",
+        approvedAt: m.approved_at || ""
+      }));
+    }
+    saveState();
+    renderTables();
+  }
+
+  async function addSession() {
     const id = document.getElementById("new-case-id").value.trim() || String(Math.floor(4671000 + Math.random() * 8000));
     const type = document.getElementById("new-case-type").value;
     const parties = document.getElementById("new-case-parties").value.trim() || "طرف أول ضد طرف ثانٍ";
     const date = document.getElementById("new-case-date").value.replace("T", " ") || "2026-12-30 11:00";
-    sessions.unshift({ id, type, parties, date, status: "مجدولة" });
+    const row = { id, type, parties, date, status: "مجدولة" };
+    sessions.unshift(row);
     saveState();
     renderTables();
+
+    if (sbClient && cloudUser) {
+      const { error } = await sbClient.from("sessions").insert({
+        case_id: id, case_type: type, parties, scheduled_at: date, status: "مجدولة", created_by: cloudUser.id
+      });
+      if (error) alert("تم الحفظ محلياً، وظهر تنبيه سحابي: " + error.message);
+    }
+
     document.getElementById("new-case-id").value = "";
     document.getElementById("new-case-parties").value = "";
   }
@@ -418,6 +581,7 @@
     document.getElementById("local-label").textContent = currentRole;
     document.getElementById("minutes-text").value = "";
     document.getElementById("stamp-area").classList.add("hidden");
+    document.getElementById("hash-display").textContent = "";
 
     const isWitness = currentRole.includes("شاهد");
     document.getElementById("evidence-panel").classList.toggle("hidden", isWitness);
@@ -443,6 +607,7 @@
     document.getElementById("active-case-sub").textContent = `الأطراف: ${a.parties} | تاريخ الاعتماد: ${a.approvedAt}`;
     document.getElementById("minutes-text").value = a.minutes;
     document.getElementById("stamp-area").classList.remove("hidden");
+    document.getElementById("hash-display").textContent = a.sha256 ? `بصمة SHA-256: ${a.sha256}` : "";
   }
 
   function backToDashboard() {
@@ -460,15 +625,39 @@
     document.getElementById("evidence-preview").innerHTML = `<strong>معاينة المستند:</strong><br/>${title}<br/><span style="color:var(--muted);">تم توثيق اطلاع الأطراف في سجل الجلسة.</span>`;
   }
 
-  function approveMinutes() {
+  async function computeSha256(str) {
+    const buf = new TextEncoder().encode(str);
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function approveMinutes() {
     if (!activeSession) return;
     const text = document.getElementById("minutes-text").value.trim() || "تم انعقاد الجلسة وسماع أقوال الأطراف.";
     const approvedAt = new Date().toLocaleString("ar-SA");
-    archive.unshift({ ...activeSession, minutes: text, approvedAt });
+    const sha256 = await computeSha256(`${activeSession.id}|${approvedAt}|${text}`);
+
+    const archivedItem = { ...activeSession, minutes: text, sha256, approvedAt };
+    archive.unshift(archivedItem);
     sessions = sessions.filter(s => s.id !== activeSession.id);
     saveState();
+
+    if (sbClient && cloudUser) {
+      const { error } = await sbClient.from("minutes").insert({
+        case_id: activeSession.id,
+        case_type: activeSession.type,
+        parties: activeSession.parties,
+        content: text,
+        sha256,
+        approved_at: approvedAt,
+        approved_by: cloudUser.id
+      });
+      if (error) alert("تم الحفظ محلياً، وظهر تنبيه سحابي: " + error.message);
+    }
+
     document.getElementById("stamp-area").classList.remove("hidden");
-    alert("تم اعتماد المحضر وحفظه في الأرشيف بنجاح.");
+    document.getElementById("hash-display").textContent = `بصمة SHA-256: ${sha256}`;
+    alert("تم اعتماد المحضر وتوليد بصمة SHA-256 بنجاح.");
   }
 
   async function startCamera() {
