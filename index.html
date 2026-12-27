@@ -75,10 +75,14 @@
     .status-open { background: #e7f6ec; color: var(--success); }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; }
-    .box-center { max-width: 460px; margin: 36px auto; text-align: center; }
+    .box-center { max-width: 480px; margin: 36px auto; text-align: center; }
     .otp-code {
       font-size: 2.2rem; font-weight: 800; color: var(--primary); background: #eef3f2;
       padding: 12px; border-radius: 12px; margin: 12px 0; letter-spacing: 4px;
+    }
+    .nafath-box {
+      margin-top: 12px; padding: 14px; border-radius: 12px;
+      background: #f4f8f7; border: 1px solid var(--border); text-align: center;
     }
     .stamp {
       border: 2px dashed var(--success); color: var(--success); padding: 8px 14px;
@@ -93,6 +97,7 @@
       padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600;
     }
     .err-msg { color: var(--danger); font-size: 0.86rem; margin-bottom: 10px; font-weight: 600; }
+    .ok-msg { color: var(--success); font-size: 0.86rem; margin-bottom: 10px; font-weight: 600; }
     @media (max-width: 850px) {
       .grid-2, .court-grid, .video-grid { grid-template-columns: 1fr; }
     }
@@ -133,23 +138,65 @@
     <button class="btn" style="width:100%;" onclick="unlockGate()">فتح المنصة</button>
   </section>
 
-  <!-- 1. شاشة تسجيل الدخول -->
+  <!-- 1. شاشة تسجيل الدخول / إنشاء حساب -->
   <section id="login-view" class="card box-center hidden">
     <div class="tabs" style="justify-content:center;">
       <button class="btn btn-sm" id="login-tab-cloud" onclick="switchLoginTab('cloud')">دخول سحابي</button>
+      <button class="btn btn-sm btn-outline" id="login-tab-signup" onclick="switchLoginTab('signup')">إنشاء حساب</button>
       <button class="btn btn-sm btn-outline" id="login-tab-nafath" onclick="switchLoginTab('nafath')">نفاذ (تجريبي)</button>
     </div>
 
+    <!-- دخول سحابي -->
     <div id="cloud-login-box" style="text-align:right;">
       <h2>تسجيل الدخول السحابي</h2>
       <label>البريد الإلكتروني</label>
-      <input type="email" id="cloud-email" placeholder="abodalshmrny525@gmail.com" />
+      <input type="email" id="cloud-email" placeholder="example@domain.com" />
       <label>كلمة المرور</label>
       <input type="password" id="cloud-password" placeholder="••••••••" />
       <div id="cloud-error" class="err-msg hidden"></div>
       <button class="btn" style="width:100%;" onclick="loginCloud()">دخول سحابي</button>
     </div>
 
+    <!-- إنشاء حساب مع تحقق نفاذ -->
+    <div id="signup-box" class="hidden" style="text-align:right;">
+      <h2>إنشاء حساب جديد</h2>
+      <p style="color:var(--muted); font-size:0.86rem;">يتطلب إتمام التحقق عبر نفاذ (محاكاة) قبل تفعيل الحساب.</p>
+
+      <label>الاسم الكامل</label>
+      <input type="text" id="signup-name" placeholder="مثال: عبدالله الشمراني" />
+
+      <label>رقم الهوية الوطنية / الإقامة</label>
+      <input type="text" id="signup-nid" placeholder="10XXXXXXXX" maxlength="10" />
+
+      <label>الصفة</label>
+      <select id="signup-role">
+        <option value="lawyer">محامٍ / وكيل</option>
+        <option value="plaintiff">مدعي</option>
+        <option value="defendant">مدعى عليه</option>
+        <option value="witness">شاهد (صلاحية مؤقتة)</option>
+      </select>
+
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="signup-email" placeholder="example@domain.com" />
+
+      <label>كلمة المرور</label>
+      <input type="password" id="signup-password" placeholder="6 أحرف على الأقل" />
+
+      <button class="btn btn-accent" style="width:100%;" onclick="startSignupNafath()">إرسال رمز تحقق نفاذ</button>
+
+      <div id="signup-nafath-box" class="nafath-box hidden">
+        <div style="font-size:0.9rem; font-weight:600;">اختر الرقم التالي في تطبيق نفاذ:</div>
+        <div class="otp-code" id="signup-otp-display">52</div>
+        <label style="text-align:right;">أدخل رمز التأكيد الظاهر في التطبيق</label>
+        <input type="text" id="signup-otp-input" placeholder="مثال: 52" maxlength="4" />
+        <button class="btn" style="width:100%;" onclick="confirmSignupWithNafath()">تأكيد نفاذ وإنشاء الحساب</button>
+      </div>
+
+      <div id="signup-error" class="err-msg hidden"></div>
+      <div id="signup-ok" class="ok-msg hidden"></div>
+    </div>
+
+    <!-- نفاذ تجريبي -->
     <div id="nafath-login-box" class="hidden">
       <h2>الدخول عبر النفاذ الوطني الموحد</h2>
       <p style="color:var(--muted); font-size:0.9rem;">محاكاة تجريبية للدخول إلى منصة قاعة</p>
@@ -253,8 +300,8 @@
         <h3>إعدادات Supabase</h3>
         <label>Project URL</label>
         <input id="sb-url-input" placeholder="https://lvoarticwvmqwcqdkmss.supabase.co" />
-        <label>Publishable / anon key</label>
-        <input id="sb-key-input" placeholder="الصق مفتاح النشر العام فقط" />
+        <label>Publishable key / anon public key</label>
+        <input id="sb-key-input" placeholder="الصق مفتاح sb_publishable_... أو anon public فقط" />
         <div class="controls">
           <button class="btn" onclick="saveSupabaseConfig()">حفظ وتفعيل الربط</button>
           <button class="btn btn-outline" onclick="loadSessionsFromCloud()">مزامنة البيانات الآن</button>
@@ -342,7 +389,15 @@
   const ACCESS_CODE = "2026";
   const GATE_KEY = "qaah_unlocked_session";
   const DEFAULT_SB_URL = "https://lvoarticwvmqwcqdkmss.supabase.co";
-  const DEFAULT_SB_ANON_KEY = "sb_publishable_JOiAJ_ZFV3uO3Vt1FT1HJA_bCWTtJ1q";
+  const DEFAULT_SB_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+  const ROLE_LABELS = {
+    judge: "قاضٍ (ناظر القضية)",
+    lawyer: "محامٍ / وكيل",
+    plaintiff: "مدعي",
+    defendant: "مدعى عليه",
+    witness: "شاهد (صلاحية مؤقتة)"
+  };
 
   const DEFAULT_SESSIONS = [
     { id: "4670112", type: "تحكيم تجاري خاص", parties: "شركة المدار ضد مؤسسة النخيل", date: "2026-12-28 10:00", status: "مجدولة" },
@@ -351,6 +406,7 @@
 
   let sbClient = null;
   let cloudUser = null;
+  let pendingSignupOtp = null;
   let sessions = JSON.parse(localStorage.getItem("qaah_sessions") || "null") || DEFAULT_SESSIONS;
   let archive = JSON.parse(localStorage.getItem("qaah_archive") || "[]");
   let currentRole = "";
@@ -370,9 +426,9 @@
   function initSupabase() {
     const { url, key } = getSupabaseConfig();
     document.getElementById("sb-url-input").value = url;
-    document.getElementById("sb-key-input").value = key;
+    document.getElementById("sb-key-input").value = key === "YOUR_SUPABASE_ANON_KEY" ? "" : key;
 
-    if (window.supabase && url.startsWith("https://") && key) {
+    if (window.supabase && url.startsWith("https://") && key && key !== "YOUR_SUPABASE_ANON_KEY") {
       sbClient = window.supabase.createClient(url, key);
       setConnBadge(true);
     } else {
@@ -398,7 +454,7 @@
     localStorage.setItem("qaah_sb_url", url);
     localStorage.setItem("qaah_sb_key", key);
     initSupabase();
-    alert(sbClient ? "تم حفظ وتفعيل الربط مع Supabase." : "تم حفظ الرابط، تأكد من إدخال مفتاح صحيح.");
+    alert(sbClient ? "تم حفظ وتفعيل الربط مع Supabase." : "تم حفظ الرابط، تأكد من إدخال مفتاح صالح.");
   }
 
   function initGate() {
@@ -428,18 +484,102 @@
   }
 
   function switchLoginTab(mode) {
-    const isCloud = mode === "cloud";
-    document.getElementById("cloud-login-box").classList.toggle("hidden", !isCloud);
-    document.getElementById("nafath-login-box").classList.toggle("hidden", isCloud);
-    document.getElementById("login-tab-cloud").className = isCloud ? "btn btn-sm" : "btn btn-sm btn-outline";
-    document.getElementById("login-tab-nafath").className = !isCloud ? "btn btn-sm" : "btn btn-sm btn-outline";
+    document.getElementById("cloud-login-box").classList.toggle("hidden", mode !== "cloud");
+    document.getElementById("signup-box").classList.toggle("hidden", mode !== "signup");
+    document.getElementById("nafath-login-box").classList.toggle("hidden", mode !== "nafath");
+    document.getElementById("login-tab-cloud").className = mode === "cloud" ? "btn btn-sm" : "btn btn-sm btn-outline";
+    document.getElementById("login-tab-signup").className = mode === "signup" ? "btn btn-sm" : "btn btn-sm btn-outline";
+    document.getElementById("login-tab-nafath").className = mode === "nafath" ? "btn btn-sm" : "btn btn-sm btn-outline";
+  }
+
+  function startSignupNafath() {
+    const errEl = document.getElementById("signup-error");
+    const okEl = document.getElementById("signup-ok");
+    errEl.classList.add("hidden");
+    okEl.classList.add("hidden");
+
+    const name = document.getElementById("signup-name").value.trim();
+    const nid = document.getElementById("signup-nid").value.trim();
+    const email = document.getElementById("signup-email").value.trim();
+    const password = document.getElementById("signup-password").value;
+
+    if (!name || nid.length < 10 || !email || password.length < 6) {
+      errEl.textContent = "أدخل الاسم، هوية من 10 أرقام، بريد صحيح، وكلمة مرور 6 أحرف فأكثر.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    pendingSignupOtp = String(Math.floor(10 + Math.random() * 89));
+    document.getElementById("signup-otp-display").textContent = pendingSignupOtp;
+    document.getElementById("signup-otp-input").value = "";
+    document.getElementById("signup-nafath-box").classList.remove("hidden");
+  }
+
+  async function confirmSignupWithNafath() {
+    const errEl = document.getElementById("signup-error");
+    const okEl = document.getElementById("signup-ok");
+    errEl.classList.add("hidden");
+    okEl.classList.add("hidden");
+
+    const enteredOtp = document.getElementById("signup-otp-input").value.trim();
+    if (!pendingSignupOtp || enteredOtp !== pendingSignupOtp) {
+      errEl.textContent = "رمز تحقق نفاذ غير مطابق للرقم الظاهر.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    if (!sbClient) {
+      errEl.textContent = "أضف مفتاح Supabase أولاً من تبويب إعدادات Supabase لتفعيل إنشاء الحساب السحابي.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    const fullName = document.getElementById("signup-name").value.trim();
+    const nationalId = document.getElementById("signup-nid").value.trim();
+    const role = document.getElementById("signup-role").value;
+    const email = document.getElementById("signup-email").value.trim();
+    const password = document.getElementById("signup-password").value;
+
+    const { data, error } = await sbClient.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName, national_id: nationalId, role, nafath_verified: true } }
+    });
+
+    if (error) {
+      errEl.textContent = "تعذر إنشاء الحساب: " + error.message;
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    const userId = data.user?.id;
+    if (userId) {
+      await sbClient.from("profiles").upsert({
+        id: userId,
+        full_name: fullName,
+        national_id: nationalId,
+        role,
+        nafath_verified: true
+      });
+    }
+
+    pendingSignupOtp = null;
+    okEl.textContent = "تم التحقق عبر نفاذ وإنشاء الحساب. إذا طُلب تأكيد البريد، فعّله ثم سجّل دخولاً سحابياً.";
+    okEl.classList.remove("hidden");
+
+    if (data.session) {
+      cloudUser = data.user;
+      currentRole = `${ROLE_LABELS[role] || role} — ${fullName}`;
+      await loadSessionsFromCloud();
+      showDashboard();
+    }
   }
 
   async function loginCloud() {
     const errEl = document.getElementById("cloud-error");
     errEl.classList.add("hidden");
     if (!sbClient) {
-      errEl.textContent = "تعذر تهيئة عميل Supabase.";
+      errEl.textContent = "أضف مفتاح Supabase أولاً من إعدادات Supabase أو حدّث الملف.";
       errEl.classList.remove("hidden");
       return;
     }
@@ -452,10 +592,13 @@
       return;
     }
     cloudUser = data.user;
-    let role = "قاضٍ (ناظر القضية)";
+    let roleLabel = "قاضٍ (ناظر القضية)";
     const { data: prof } = await sbClient.from("profiles").select("role, full_name").eq("id", cloudUser.id).single();
-    if (prof?.role === "judge") role = `قاضٍ (${prof.full_name || "معتمد"})`;
-    currentRole = role;
+    if (prof?.role) {
+      const base = ROLE_LABELS[prof.role] || prof.role;
+      roleLabel = prof.full_name ? `${base} — ${prof.full_name}` : base;
+    }
+    currentRole = roleLabel;
     await loadSessionsFromCloud();
     showDashboard();
   }
