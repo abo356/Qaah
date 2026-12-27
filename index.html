@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قاعة | المحكمة الافتراضية الموحدة</title>
+  <style>
+    :root {
+      --primary: #0f3d3e;
+      --primary-dark: #092728;
+      --accent: #c59d5f;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1c2826;
+      --muted: #60706d;
+      --danger: #b42318;
+      --success: #067647;
+      --border: #dce3e1;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 3px solid var(--accent);
+    }
+    .brand { font-size: 1.25rem; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+    .badge {
+      background: rgba(197,157,95,0.2); color: #f5e1bd; border: 1px solid var(--accent);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.8rem;
+    }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); margin-bottom: 18px;
+    }
+    .hidden { display: none !important; }
+    h2, h3 { margin-top: 0; color: var(--primary); }
+    label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.92rem; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; margin-bottom: 12px; background: #fff;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #1b160c; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-sm { padding: 6px 12px; font-size: 0.84rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .court-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .video-box {
+      background: #112222; color: #fff; border-radius: 12px; min-height: 200px;
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      border: 2px solid #1e3f3f;
+    }
+    .video-box video { width: 100%; height: 100%; object-fit: cover; }
+    .video-label {
+      position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.65);
+      padding: 4px 10px; border-radius: 6px; font-size: 0.8rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: right; font-size: 0.9rem; }
+    th { background: #eef3f2; color: var(--primary); }
+    .status { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .status-open { background: #e7f6ec; color: var(--success); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .box-center { max-width: 440px; margin: 40px auto; text-align: center; }
+    .otp-code {
+      font-size: 2.2rem; font-weight: 800; color: var(--primary); background: #eef3f2;
+      padding: 12px; border-radius: 12px; margin: 12px 0; letter-spacing: 4px;
+    }
+    .stamp {
+      border: 2px dashed var(--success); color: var(--success); padding: 8px 14px;
+      border-radius: 8px; display: inline-block; font-weight: 700; margin-top: 8px;
+    }
+    .deliberation-banner {
+      background: #fff3cd; color: #664d03; border: 1px solid #ffecb5;
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600;
+    }
+    .err-msg { color: var(--danger); font-size: 0.86rem; margin-bottom: 10px; font-weight: 600; }
+    @media (max-width: 850px) {
+      .grid-2, .court-grid, .video-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      header, .no-print, #gate-view, #login-view, #dashboard-view { display: none !important; }
+      #court-view { display: block !important; }
+      .court-grid { display: block !important; }
+      .video-grid, .controls { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>⚖️ قاعة</span>
+    <span class="badge">المحكمة الافتراضية الموحدة</span>
+  </div>
+  <div id="user-info" class="hidden" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <span id="user-role-label" style="font-size:0.88rem;"></span>
+    <button class="btn btn-sm btn-outline" style="color:#fff; border-color:#fff;" onclick="lockGate()">قفل</button>
+    <button class="btn btn-sm btn-outline" style="color:#fff; border-color:#fff;" onclick="logout()">خروج</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 0. شاشة رمز الدخول الأولية -->
+  <section id="gate-view" class="card box-center">
+    <h2>رمز الدخول إلى المنصة</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">أدخل الرمز المعتمد لفتح شاشة الدخول والعرض</p>
+    <div style="text-align:right;">
+      <label>رمز الدخول</label>
+      <input type="password" id="gate-passcode" placeholder="أدخل الرمز" onkeydown="if(event.key==='Enter') unlockGate()" />
+    </div>
+    <div id="gate-error" class="err-msg hidden">رمز الدخول غير صحيح.</div>
+    <button class="btn" style="width:100%;" onclick="unlockGate()">فتح المنصة</button>
+  </section>
+
+  <!-- 1. شاشة تسجيل الدخول عبر نفاذ -->
+  <section id="login-view" class="card box-center hidden">
+    <h2>الدخول عبر النفاذ الوطني الموحد</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">محاكاة تجريبية للدخول إلى منصة قاعة</p>
+    <div style="text-align:right;">
+      <label>رقم الهوية الوطنية / الإقامة</label>
+      <input type="text" id="nid-input" value="1099887766" />
+      <label>الدخول بصفة</label>
+      <select id="role-select">
+        <option value="قاضٍ (ناظر القضية)">قاضٍ (ناظر القضية)</option>
+        <option value="محامٍ / وكيل">محامٍ / وكيل</option>
+        <option value="مدعي">مدعي</option>
+        <option value="مدعى عليه">مدعى عليه</option>
+        <option value="شاهد (صلاحية مؤقتة)">شاهد (صلاحية مؤقتة)</option>
+      </select>
+    </div>
+    <button class="btn" style="width:100%;" onclick="generateNafath()">إصدار رمز التحقق (نفاذ)</button>
+
+    <div id="nafath-confirm" class="hidden" style="margin-top:16px;">
+      <div style="font-size:0.9rem;">اختر الرقم التالي في تطبيق نفاذ:</div>
+      <div class="otp-code" id="otp-display">47</div>
+      <button class="btn btn-accent" style="width:100%;" onclick="enterDashboard()">تأكيد الدخول إلى المنصة</button>
+    </div>
+  </section>
+
+  <!-- 2. لوحة الجلسات والأرشيف -->
+  <section id="dashboard-view" class="hidden">
+    <div class="tabs">
+      <button class="btn" id="tab-upcoming" onclick="switchDashTab('upcoming')">الجلسات القادمة</button>
+      <button class="btn btn-outline" id="tab-archive" onclick="switchDashTab('archive')">الأرشيف والمحاضر المعتمدة</button>
+    </div>
+
+    <div id="upcoming-panel">
+      <div class="card">
+        <h3>حجز جلسة جديدة</h3>
+        <div class="grid-2">
+          <div>
+            <label>رقم القضية</label>
+            <input id="new-case-id" placeholder="مثال: 4671092" />
+          </div>
+          <div>
+            <label>نوع الدائرة / المسار</label>
+            <select id="new-case-type">
+              <option>تحكيم تجاري خاص</option>
+              <option>منازعة عمالية</option>
+              <option>وساطة وصلح</option>
+              <option>استشارة قانونية</option>
+            </select>
+          </div>
+          <div>
+            <label>الأطراف</label>
+            <input id="new-case-parties" placeholder="مثال: شركة أ ضد مؤسسة ب" />
+          </div>
+          <div>
+            <label>التاريخ والوقت</label>
+            <input type="datetime-local" id="new-case-date" />
+          </div>
+        </div>
+        <button class="btn btn-accent" onclick="addSession()">+ إضافة الجلسة إلى الجدول</button>
+      </div>
+
+      <div class="card">
+        <h3>جدول الجلسات</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>رقم القضية</th>
+              <th>النوع</th>
+              <th>الأطراف</th>
+              <th>الموعد</th>
+              <th>الحالة</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="sessions-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="archive-panel" class="hidden">
+      <div class="card">
+        <h3>أرشيف الجلسات المنتهية</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>رقم القضية</th>
+              <th>النوع</th>
+              <th>الأطراف</th>
+              <th>تاريخ الاعتماد</th>
+              <th>عرض المحضر</th>
+            </tr>
+          </thead>
+          <tbody id="archive-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. قاعة الجلسة الافتراضية -->
+  <section id="court-view" class="hidden">
+    <div class="card no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <strong id="active-case-title">جلسة رقم: -</strong>
+        <div style="color:var(--muted); font-size:0.86rem;" id="active-case-sub"></div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <span style="font-weight:700; color:var(--primary);">⏱ <span id="session-timer">00:00</span></span>
+        <button class="btn btn-sm btn-outline" onclick="backToDashboard()">العودة للوحة الجلسات</button>
+      </div>
+    </div>
+
+    <div id="deliberation-banner" class="deliberation-banner hidden">
+      🔒 غرفة المداولة السرية مفعّلة حالياً — تم تحويل الأطراف إلى غرفة الانتظار مؤقتاً.
+    </div>
+
+    <div class="court-grid">
+      <div>
+        <div class="card no-print">
+          <div class="video-grid">
+            <div class="video-box">
+              <video id="local-video" autoplay muted playsinline></video>
+              <span class="video-label" id="local-label">أنت</span>
+            </div>
+            <div class="video-box">
+              <div style="text-align:center; padding:16px;">
+                <div style="font-size:2.4rem;">👨‍⚖️</div>
+                <div style="margin-top:6px;">الدائرة القضائية / المحكّم</div>
+                <div style="font-size:0.8rem; color:#9eb3b0;">اتصال مشفّر (محاكاة)</div>
+              </div>
+              <span class="video-label">رئيس الجلسة</span>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="btn btn-sm" onclick="startCamera()">🎥 تشغيل الكاميرا والمايك</button>
+            <button class="btn btn-sm btn-outline" onclick="toggleMute()">🎙 كتم / تشغيل الصوت</button>
+            <button class="btn btn-sm btn-accent" id="btn-stt" onclick="toggleSpeech()">📝 بدء التفريغ الصوتي المباشر</button>
+            <button class="btn btn-sm btn-outline" id="btn-delib" onclick="toggleDeliberation()">🔒 غرفة المداولة السرية</button>
+          </div>
+        </div>
+
+        <div class="card" id="minutes-card">
+          <h3>المحضر الذكي للجلسة</h3>
+          <textarea id="minutes-text" rows="8" placeholder="اضغط (بدء التفريغ الصوتي المباشر) وتحدث بالعربية، أو اكتب وقائع الجلسة هنا..."></textarea>
+          <div id="stamp-area" class="hidden">
+            <div class="stamp">✅ محضر معتمد ومختوم إلكترونياً — منصة قاعة</div>
+          </div>
+          <div class="controls no-print" style="margin-top:10px;">
+            <button class="btn btn-sm" id="btn-approve" onclick="approveMinutes()">✔ اعتماد المحضر وأرشفته</button>
+            <button class="btn btn-sm btn-outline" onclick="window.print()">🖨 تصدير / طباعة PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print" id="evidence-panel">
+        <div class="card">
+          <h3>الأدلة والمذكرات</h3>
+          <ul style="list-style:none; padding:0; margin:0;">
+            <li style="margin-bottom:8px;"><button class="btn btn-sm btn-outline" style="width:100%; text-align:right;" onclick="showEvidence('العقد التجاري الموقّع — ص 1 إلى 4')">📄 العقد التجاري الموقّع</button></li>
+            <li style="margin-bottom:8px;"><button class="btn btn-sm btn-outline" style="width:100%; text-align:right;" onclick="showEvidence('كشف التحويلات البنكية — 2026')">🏦 كشف التحويلات البنكية</button></li>
+            <li style="margin-bottom:8px;"><button class="btn btn-sm btn-outline" style="width:100%; text-align:right;" onclick="showEvidence('المذكرة الجوابية للمدعى عليه')">📑 المذكرة الجوابية</button></li>
+          </ul>
+          <div id="evidence-preview" style="margin-top:12px; padding:12px; background:#f7f9f8; border:1px solid var(--border); border-radius:8px; font-size:0.86rem;">
+            اختر مستنداً من القائمة لمعاينته هنا.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // غيّر الرمز التالي إلى رمزك الخاص قبل رفع الملف على حسابك
+  const ACCESS_CODE = "2026";
+  const GATE_KEY = "qaah_unlocked_session";
+
+  const DEFAULT_SESSIONS = [
+    { id: "4670112", type: "تحكيم تجاري خاص", parties: "شركة المدار ضد مؤسسة النخيل", date: "2026-12-28 10:00", status: "مجدولة" },
+    { id: "4670489", type: "منازعة عمالية", parties: "سعيد القحطاني ضد شركة الخليج", date: "2026-12-29 13:30", status: "مجدولة" }
+  ];
+
+  let sessions = JSON.parse(localStorage.getItem("qaah_sessions") || "null") || DEFAULT_SESSIONS;
+  let archive = JSON.parse(localStorage.getItem("qaah_archive") || "[]");
+  let currentRole = "";
+  let activeSession = null;
+  let timerInterval = null;
+  let secondsElapsed = 0;
+  let localStream = null;
+  let recognition = null;
+  let isRecordingSpeech = false;
+
+  function initGate() {
+    if (sessionStorage.getItem(GATE_KEY) === "1") {
+      document.getElementById("gate-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    }
+  }
+
+  function unlockGate() {
+    const val = document.getElementById("gate-passcode").value;
+    const err = document.getElementById("gate-error");
+    if (val === ACCESS_CODE) {
+      sessionStorage.setItem(GATE_KEY, "1");
+      err.classList.add("hidden");
+      document.getElementById("gate-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    } else {
+      err.classList.remove("hidden");
+    }
+  }
+
+  function lockGate() {
+    sessionStorage.removeItem(GATE_KEY);
+    location.reload();
+  }
+
+  function saveState() {
+    localStorage.setItem("qaah_sessions", JSON.stringify(sessions));
+    localStorage.setItem("qaah_archive", JSON.stringify(archive));
+  }
+
+  function generateNafath() {
+    const code = Math.floor(10 + Math.random() * 89);
+    document.getElementById("otp-display").textContent = code;
+    document.getElementById("nafath-confirm").classList.remove("hidden");
+  }
+
+  function enterDashboard() {
+    currentRole = document.getElementById("role-select").value;
+    document.getElementById("login-view").classList.add("hidden");
+    document.getElementById("dashboard-view").classList.remove("hidden");
+    document.getElementById("user-info").classList.remove("hidden");
+    document.getElementById("user-role-label").textContent = "الصفة: " + currentRole;
+    renderTables();
+  }
+
+  function logout() {
+    location.reload();
+  }
+
+  function switchDashTab(tab) {
+    const isUp = tab === "upcoming";
+    document.getElementById("upcoming-panel").classList.toggle("hidden", !isUp);
+    document.getElementById("archive-panel").classList.toggle("hidden", isUp);
+    document.getElementById("tab-upcoming").className = isUp ? "btn" : "btn btn-outline";
+    document.getElementById("tab-archive").className = !isUp ? "btn" : "btn btn-outline";
+    renderTables();
+  }
+
+  function addSession() {
+    const id = document.getElementById("new-case-id").value.trim() || String(Math.floor(4671000 + Math.random() * 8000));
+    const type = document.getElementById("new-case-type").value;
+    const parties = document.getElementById("new-case-parties").value.trim() || "طرف أول ضد طرف ثانٍ";
+    const date = document.getElementById("new-case-date").value.replace("T", " ") || "2026-12-30 11:00";
+    sessions.unshift({ id, type, parties, date, status: "مجدولة" });
+    saveState();
+    renderTables();
+    document.getElementById("new-case-id").value = "";
+    document.getElementById("new-case-parties").value = "";
+  }
+
+  function renderTables() {
+    const stbody = document.getElementById("sessions-tbody");
+    stbody.innerHTML = sessions.map((s, i) => `
+      <tr>
+        <td>${s.id}</td>
+        <td>${s.type}</td>
+        <td>${s.parties}</td>
+        <td>${s.date}</td>
+        <td><span class="status status-open">${s.status}</span></td>
+        <td><button class="btn btn-sm" onclick="openCourt(${i})">دخول القاعة</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="6" style="text-align:center;">لا توجد جلسات مجدولة.</td></tr>`;
+
+    const atbody = document.getElementById("archive-tbody");
+    atbody.innerHTML = archive.map((a, i) => `
+      <tr>
+        <td>${a.id}</td>
+        <td>${a.type}</td>
+        <td>${a.parties}</td>
+        <td>${a.approvedAt}</td>
+        <td><button class="btn btn-sm btn-outline" onclick="openArchive(${i})">فتح / طباعة</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" style="text-align:center;">لا توجد محاضر مؤرشفة بعد.</td></tr>`;
+  }
+
+  function openCourt(index) {
+    activeSession = sessions[index];
+    document.getElementById("dashboard-view").classList.add("hidden");
+    document.getElementById("court-view").classList.remove("hidden");
+    document.getElementById("active-case-title").textContent = `جلسة رقم: ${activeSession.id} — ${activeSession.type}`;
+    document.getElementById("active-case-sub").textContent = `الأطراف: ${activeSession.parties}`;
+    document.getElementById("local-label").textContent = currentRole;
+    document.getElementById("minutes-text").value = "";
+    document.getElementById("stamp-area").classList.add("hidden");
+
+    const isWitness = currentRole.includes("شاهد");
+    document.getElementById("evidence-panel").classList.toggle("hidden", isWitness);
+    document.getElementById("btn-delib").classList.toggle("hidden", isWitness);
+    document.getElementById("btn-approve").classList.toggle("hidden", isWitness);
+
+    secondsElapsed = 0;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      const m = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
+      const s = String(secondsElapsed % 60).padStart(2, "0");
+      document.getElementById("session-timer").textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function openArchive(index) {
+    const a = archive[index];
+    activeSession = a;
+    document.getElementById("dashboard-view").classList.add("hidden");
+    document.getElementById("court-view").classList.remove("hidden");
+    document.getElementById("active-case-title").textContent = `محضر مؤرشف — قضية رقم: ${a.id}`;
+    document.getElementById("active-case-sub").textContent = `الأطراف: ${a.parties} | تاريخ الاعتماد: ${a.approvedAt}`;
+    document.getElementById("minutes-text").value = a.minutes;
+    document.getElementById("stamp-area").classList.remove("hidden");
+  }
+
+  function backToDashboard() {
+    clearInterval(timerInterval);
+    document.getElementById("court-view").classList.add("hidden");
+    document.getElementById("dashboard-view").classList.remove("hidden");
+    renderTables();
+  }
+
+  function toggleDeliberation() {
+    document.getElementById("deliberation-banner").classList.toggle("hidden");
+  }
+
+  function showEvidence(title) {
+    document.getElementById("evidence-preview").innerHTML = `<strong>معاينة المستند:</strong><br/>${title}<br/><span style="color:var(--muted);">تم توثيق اطلاع الأطراف في سجل الجلسة.</span>`;
+  }
+
+  function approveMinutes() {
+    if (!activeSession) return;
+    const text = document.getElementById("minutes-text").value.trim() || "تم انعقاد الجلسة وسماع أقوال الأطراف.";
+    const approvedAt = new Date().toLocaleString("ar-SA");
+    archive.unshift({ ...activeSession, minutes: text, approvedAt });
+    sessions = sessions.filter(s => s.id !== activeSession.id);
+    saveState();
+    document.getElementById("stamp-area").classList.remove("hidden");
+    alert("تم اعتماد المحضر وحفظه في الأرشيف بنجاح.");
+  }
+
+  async function startCamera() {
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      document.getElementById("local-video").srcObject = localStream;
+    } catch (err) {
+      alert("تعذر تشغيل الكاميرا أو الميكروفون. تأكد من منح الإذن في المتصفح وفتح الموقع عبر https أو localhost.");
+    }
+  }
+
+  function toggleMute() {
+    if (!localStream) return alert("شغّل الكاميرا والمايك أولاً.");
+    localStream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
+  }
+
+  function toggleSpeech() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return alert("متصفحك لا يدعم التفريغ الصوتي المباشر؛ يفضّل استخدام Google Chrome أو Edge.");
+    const btn = document.getElementById("btn-stt");
+    if (!isRecordingSpeech) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "ar-SA";
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onresult = (e) => {
+        const transcript = e.results[e.results.length - 1][0].transcript;
+        const box = document.getElementById("minutes-text");
+        box.value += (box.value ? "\n" : "") + transcript;
+      };
+      recognition.start();
+      isRecordingSpeech = true;
+      btn.textContent = "⏹ إيقاف التفريغ الصوتي";
+    } else {
+      recognition.stop();
+      isRecordingSpeech = false;
+      btn.textContent = "📝 بدء التفريغ الصوتي المباشر";
+    }
+  }
+
+  initGate();
+</script>
+</body>
+</html>
